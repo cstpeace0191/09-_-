@@ -1,0 +1,23 @@
+# 릴리스 — v*.*.* 태그 push → GitHub Release + 병합된 PR 목록으로 노트 생성 (보충자료 Lab 2)
+#   git tag v0.3.0 && git push origin v0.3.0
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write              # 릴리스 생성에만 쓰기 권한
+    steps:
+      - name: Create release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

@@ -1,0 +1,22 @@
+# 의존성 · Action · 베이스 이미지 자동 업데이트 PR (보충자료 Lab 3). 생성된 PR 도 CI · 리뷰 게이트를 똑같이 통과한다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+    commit-message: { prefix: ci }
+
+  - package-ecosystem: pip          # backend/requirements.txt
+    directory: /backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm          # client/package-lock.json
+    directory: /client
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker       # node · python 베이스 이미지
+    directory: /
+    schedule: { interval: weekly }

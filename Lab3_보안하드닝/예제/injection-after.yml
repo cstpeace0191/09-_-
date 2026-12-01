@@ -1,0 +1,17 @@
+# Lab 3 예제 — ✅ 환경 변수 경유로 수정 (보충자료 36번). zizmor 가 before 는 경고, after 는 통과.
+name: Issue title (safe)
+on:
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          echo "$TITLE"

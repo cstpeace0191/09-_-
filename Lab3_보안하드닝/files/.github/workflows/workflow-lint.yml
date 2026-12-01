@@ -1,0 +1,23 @@
+# 워크플로 자체 검사 (보충자료 Lab 3): actionlint(문법 · 표현식) + zizmor(보안 안티패턴)
+name: Workflow Lint
+on:
+  pull_request:
+    paths: [".github/workflows/**"]
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - name: actionlint (문법 · 표현식 오류)
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          "$(go env GOPATH)/bin/actionlint" -color
+      - name: zizmor (보안 안티패턴)
+        run: pipx run zizmor --format plain .github/workflows/

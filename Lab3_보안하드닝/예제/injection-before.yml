@@ -1,0 +1,17 @@
+# Lab 3 예제 — ❌ 스크립트 인젝션 취약 (보충자료 36번). 실습 저장소의 별도 브랜치에서만 실험할 것.
+# 이슈 제목에   a"; echo INJECTED #   를 넣으면 셸이 그대로 실행한다.
+name: Issue title (vulnerable)
+on:
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title
+        run: |
+          title="${{ github.event.issue.title }}"
+          echo "$title"

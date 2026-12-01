@@ -1,0 +1,138 @@
+# Build and Promote — 이미지 빌드 → GHCR push → Config 저장소(todo-lab-config)에 승격 PR (보충자료 Lab 4)
+#
+# GitOps(Pull) 방식의 CI 마지막 단계. 이 워크플로는 클러스터에 접근하지 않는다.
+#   1) build   : final 이미지(테스트 스테이지 포함)를 커밋 SHA 태그로 ghcr.io 에 push
+#   2) promote : todo-lab-config 의 overlays/<env>/kustomization.yaml newTag 를 바꾸는 PR 생성
+#   PR 이 머지되면 클러스터 안의 Argo CD 가 Config 저장소 변경을 감지해 동기화한다.
+#
+# 승격 흐름 (dev → stg → prod)
+#   - main 푸시              : 새 이미지 → dev 승격 PR (자동). final 은 test 스테이지(pytest)를 거치므로 테스트가 깨지면 이미지도 없다
+#   - 수동 실행 (Run workflow): target_env=stg|prod, image_tag=<dev 에서 검증한 SHA> → 빌드 없이 PR 만
+#     (image_tag 를 비우면 새로 빌드하는데, 이는 dev 에만 허용 — stg · prod 는 Guard 단계에서 실패)
+#
+# 필요한 설정 (Settings → Secrets and variables → Actions)
+#   - GITHUB_TOKEN (자동)        : ghcr.io push — packages: write
+#   - secrets.CONFIG_REPO_TOKEN  : todo-lab-config 전용 Fine-grained PAT
+#                                  (Contents · Pull requests = Read and write, 만료 90일 등)
+name: Build and Promote
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "client/**", "Dockerfile", ".dockerignore", ".github/workflows/build-and-promote.yml"]
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 승격 대상 환경
+        type: choice
+        options: [dev, stg, prod]
+        default: dev
+      image_tag:
+        description: 승격할 기존 이미지 태그 (커밋 SHA). 비우면 현재 커밋을 새로 빌드
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: build-and-promote           # 승격 PR 이 순서대로 만들어지도록
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/cstpeace0191/todo-lab
+  CONFIG_REPO: cstpeace0191/todo-lab-config
+
+jobs:
+  build:
+    if: github.event_name == 'push' || inputs.image_tag == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write                # ghcr.io push
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      # stg · prod 에는 dev 에서 검증한 이미지만 올린다 → 새 빌드는 dev 승격에만 허용
+      - name: Guard (stg · prod 는 image_tag 필수)
+        env:
+          TARGET_ENV: ${{ inputs.target_env || 'dev' }}
+        run: |
+          if [ "$TARGET_ENV" != "dev" ]; then
+            echo "::error::${TARGET_ENV} 승격에는 dev 에서 검증한 image_tag(커밋 SHA)가 필요합니다. 새 빌드는 dev 에만 승격할 수 있습니다."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - id: meta
+        run: echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"   # 불변 태그 = 커밋 SHA
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push (final 은 test 스테이지 pytest 를 거친다)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          target: final
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE }}:main
+
+  promote:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (needs.build.result == 'skipped' && github.event_name == 'workflow_dispatch')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}                  # 이 job 은 GITHUB_TOKEN 을 쓰지 않는다 (CONFIG_REPO_TOKEN 만)
+    env:
+      TARGET_ENV: ${{ inputs.target_env || 'dev' }}
+      IMAGE_TAG: ${{ inputs.image_tag || needs.build.outputs.tag }}
+    steps:
+      - name: Check inputs
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::image_tag 는 커밋 SHA: '$IMAGE_TAG'"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ env.CONFIG_REPO }}
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
+          path: config
+          persist-credentials: false   # 토큰을 .git/config 에 남기지 않음 → push 는 아래에서 gh 로
+      - name: Update newTag (overlays/<env>)
+        working-directory: config
+        run: |
+          F="overlays/${TARGET_ENV}/kustomization.yaml"
+          # 이름이 다르면 yq 가 아무것도 바꾸지 않고 "이미 최신" 으로 오인되므로 먼저 확인
+          N=$(yq '[.images[] | select(.name == strenv(IMAGE))] | length' "$F")
+          if [ "$N" != "1" ]; then
+            echo "::error file=${F}::images[].name 이 '${IMAGE}' 인 항목이 정확히 1개여야 합니다 (현재 ${N}개). env.IMAGE 와 kustomization.yaml 의 이미지 이름을 맞추세요."
+            exit 1
+          fi
+          # images[] 중 이 앱 이미지 항목의 newTag 만 바꾼다 (yq 는 ubuntu 러너에 기본 설치)
+          yq -i '(.images[] | select(.name == strenv(IMAGE))).newTag = strenv(IMAGE_TAG)' "$F"
+          cat "$F"
+      - name: Open pull request on Config repository
+        working-directory: config
+        env:
+          GH_TOKEN: ${{ secrets.CONFIG_REPO_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "이미 ${IMAGE_TAG} 입니다"; exit 0; fi
+          SHORT="${IMAGE_TAG:0:7}"
+          BRANCH="promote/${TARGET_ENV}-${SHORT}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          gh auth setup-git            # 이 step 의 GH_TOKEN 으로만 git push 인증
+          git commit -am "promote(${TARGET_ENV}): todo-app ${SHORT}"
+          # 같은 SHA 로 재실행해도 실패하지 않도록: 봇 전용 브랜치는 덮어쓰고(--force), 열린 PR 이 있으면 새로 만들지 않는다
+          git push --force origin "$BRANCH"
+          PR_URL=$(gh pr list --repo "$CONFIG_REPO" --head "$BRANCH" --state open --json url --jq '.[0].url // ""')
+          if [ -n "$PR_URL" ]; then echo "열린 승격 PR 이 이미 있어 브랜치만 갱신했습니다: $PR_URL"; exit 0; fi
+          gh pr create --repo "$CONFIG_REPO" --base main --head "$BRANCH" \
+            --title "promote(${TARGET_ENV}): todo-app ${SHORT}" \
+            --body "Source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${IMAGE_TAG} · 머지하면 Argo CD 가 todo-${TARGET_ENV} 에 동기화, 롤백은 이 PR 의 머지 커밋 revert"

@@ -1,0 +1,116 @@
+# CI — PR 마다 backend · client 검사 → 둘 다 통과하면 docker 이미지 빌드 · 스모크 테스트
+#   Lab 2 : 구조 · 매트릭스 · 커버리지 게이트 · Job Summary · 아티팩트 (보충자료 Lab 2)
+#   Lab 3 : permissions 최소화 · Action SHA 고정 · persist-credentials: false (보충자료 Lab 3)
+# 브랜치 보호 필수 검사(contexts): backend (3.13) · backend (3.14) · client · docker
+# paths 필터를 쓰지 않는다 — 필수 검사가 실행되지 않으면 PR 이 영원히 대기한다.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}                     # 워크플로 기본: 권한 없음 → job 별로 필요한 것만
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14"]    # Dockerfile 은 3.14
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Lint (ruff)                # 규칙 · 예외는 backend/pyproject.toml [tool.ruff]
+        run: ruff check . --output-format github
+      - name: Test with coverage         # 측정 범위는 [tool.coverage.run] (postgres.py 제외)
+        run: |
+          set -o pipefail
+          python -m pytest --cov --cov-report=term-missing --cov-report=xml \
+                 --cov-fail-under=80 | tee pytest.txt
+      - name: Write job summary
+        if: always()
+        env:
+          PYV: ${{ matrix.python }}
+        run: |
+          {
+            echo "## backend 테스트 결과 (Python $PYV)"
+            echo '```'
+            tail -n 15 pytest.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage-${{ matrix.python }}
+          path: backend/coverage.xml
+
+  client:
+    name: client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "22"             # Dockerfile 의 node:22-slim
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci --ignore-scripts     # lock 그대로 · 설치 스크립트 차단 (공급망)
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build               # tsc -b + vite build → backend/src/static 으로 복사
+
+  docker:
+    name: docker
+    needs: [backend, client]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - name: Build final image (test 스테이지의 pytest 포함)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          target: final
+          push: false
+          load: true
+          tags: todo-app:ci
+      - name: Smoke test
+        run: |
+          docker run -d --name todo -p 3000:3000 todo-app:ci
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:3000/api/greeting && exit 0
+            sleep 1
+          done
+          docker logs todo; exit 1

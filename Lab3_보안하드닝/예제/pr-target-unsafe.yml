@@ -1,0 +1,16 @@
+# Lab 3 예제 — ❌ pull_request_target 으로 포크 코드를 시크릿과 함께 실행 (보충자료 66번). 실제로 쓰지 말 것 (읽기 전용).
+on: pull_request_target     # 대상 저장소 권한·시크릿 사용
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 포크의 PR 코드를 체크아웃 → 위험!
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: cd backend && pip install -r requirements.txt
+      - run: cd backend && python -m pytest
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # ↑ 포크 코드가 이 키를 탈취 가능
