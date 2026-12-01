@@ -22,7 +22,7 @@ Lab2_CI파이프라인/
     └── ci-reusable-caller.yml     # 호출 측 (workflow_dispatch 전용 — ci.yml 과 중복 실행 방지)          (보충 58)
 ```
 
-- `files/ci.yml` 은 **Lab 2 단계**입니다: Action 을 태그(`@v7`)로 쓰고 워크플로 전체에 `permissions: contents: read`.
+- `files/.github/workflows/ci.yml` 은 **Lab 2 단계**입니다: Action 을 태그(`@v7`)로 쓰고 워크플로 전체에 `permissions: contents: read`.
   Lab 3 에서 `Lab3_보안하드닝/files/.github/workflows/ci.yml`(= 저장소의 현재 ci.yml: SHA 고정 · `permissions: {}` · `persist-credentials: false`)로 바꿉니다. 두 파일은 그 차이만 있습니다.
 - **전제 (Lab 1 `files/backend/`):** CI 는 `pip install -r requirements.txt` 만 실행하므로 `requirements.txt` 에 pytest · pytest-cov · ruff 가 있어야 하고, `spec/conftest.py` 가 있어야 합니다.
   없으면 `ruff: command not found` 로 lint 단계가 실패하거나(→ `coverage.xml` 없음 경고는 그 결과일 뿐), SQLite 테스트가 `PermissionError: '/etc/todos'` 로 실패합니다.

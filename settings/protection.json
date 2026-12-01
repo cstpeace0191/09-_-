@@ -2,9 +2,10 @@
   "required_status_checks": {
     "strict": true,
     "contexts": [
-      "backend (ruff + pytest)",
-      "client (eslint + tsc + build)",
-      "docker (multi-stage build)"
+      "backend (3.13)",
+      "backend (3.14)",
+      "client",
+      "docker"
     ]
   },
   "enforce_admins": true,

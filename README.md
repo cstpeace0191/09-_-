@@ -5,33 +5,43 @@
 | 강의노트 | `../9주차_강의노트(GitHubActions-CICD-GitOps).pptx` — 06 실습 (37~51쪽), 과제 (54쪽) |
 | 보충자료 | `../9주차_GitHubActions-CICD-GitOps-보충자료.pptx` — Lab 0 · 1 (6~19) · Lab 2 (53~61) · Lab 3 (62~69) · Lab 4 GitOps (122~141) |
 
-모든 Lab 은 **8주차 실습 저장소 `getting-started-todo-app-fastapi-claude`(이하 todo-app)** 에서 이어집니다.
-Lab 4 는 여기에 Config 저장소 **`todo-app-config`** 를 더합니다. 두 저장소의 실제 파일은 `../getting-started-todo-app-fastapi-claude/` · `../todo-app-config/` 에 있고,
-이 폴더의 `files/` · `app-repo/` · `config-repo/` 는 그중 각 Lab 에서 다루는 파일만 골라 둔 것입니다 (경로 유지 — 저장소에 그대로 복사).
+모든 Lab 은 **8주차 실습 저장소 `getting-started-todo-app-fastapi-claude`(이하 todo-app)** 를 본인 계정의 App 저장소로 올려 이어 갑니다.
+이 자료의 실제 예시는 다음 두 저장소이고, 로컬 clone 이 이 폴더 안에 있습니다.
+
+| 역할 | GitHub | 로컬 폴더 | 비고 |
+|---|---|---|---|
+| App 저장소 | `cstpeace0191/todo-lab9` (Public) | `todo-lab9/` | 원본 todo-app (`upstream`) 을 clone 해 만든 저장소. CI · 이미지 publish · 승격 PR |
+| Config 저장소 | `cstpeace0191/todo-lab-config` (Private) | `todo-lab-config/` | Lab 4 — Kustomize 매니페스트 · Argo CD 설정 |
+| 이미지 | `ghcr.io/cstpeace0191/todo-lab` · `asia-northeast3-docker.pkg.dev/ssu-agent-vertex-12345/suntaechung-repo/todo-lab` | — | 태그: 커밋 SHA + `main` |
+
+각 Lab 폴더의 `files/` · `app-repo/` · `config-repo/` 는 그중 해당 Lab 에서 다루는 파일만 골라 둔 것입니다 (경로 유지 — 저장소에 그대로 복사).
+상위 폴더의 `../getting-started-todo-app-fastapi-claude/` 는 원본 todo-app, `../todo-app-config/` · `../todo-lab-config/` 는 이전 이름 · 이전 시점의 Config 저장소 사본입니다 — 최신 Config 는 이 폴더의 `todo-lab-config/` 입니다.
 
 | 순서 | 폴더 | 보충자료 | 강의노트 | 저장소 | 과제 |
 |---|---|---|---|---|---|
 | 0 | (폴더 없음 — 명령만) | 6~7 Lab 0 | 38 실습 0-1 | todo-app 8주차 결과 점검 | — |
-| 1 | `Lab1_저장소준비/` | 8~19 Lab 1 | 39 실습 0-2 | todo-app: 작업 브랜치 · 로컬 검증 · 템플릿 · 보호 | — (Lab 2 의 전제) |
-| 2 | `Lab2_CI파이프라인/` | 53~61 | 40 실습 1 | todo-app | 과제 1 → `학번-이름-9week1.pdf` |
-| 3 | `Lab3_보안하드닝/` | 62~69 | 41 실습 2 | todo-app | 과제 2 → `학번-이름-9week2.pdf` |
-| 4 | `Lab4_GitOps/` | 122~141 | 42~51 실습 3-1 ~ 3-10 | todo-app + todo-app-config | 과제 3 → `학번-이름-9week3.pdf` |
+| 1 | `Lab1_저장소준비/` | 8~19 Lab 1 | 39 실습 0-2 | App 저장소: 작업 브랜치 · 로컬 검증 · 템플릿 · 보호 | — (Lab 2 의 전제) |
+| 2 | `Lab2_CI파이프라인/` | 53~61 | 40 실습 1 | App 저장소 | 과제 1 → `학번-이름-9week1.pdf` |
+| 3 | `Lab3_보안하드닝/` | 62~69 | 41 실습 2 | App 저장소 | 과제 2 → `학번-이름-9week2.pdf` |
+| 4 | `Lab4_GitOps/` | 122~141 | 42~51 실습 3-1 ~ 3-10 | App 저장소 + Config 저장소 | 과제 3 → `학번-이름-9week3.pdf` |
 
 - 각 폴더의 `README.md` 에 슬라이드 대응 · 실습 명령 · 확인 포인트 · 제출물이 있습니다. 과제 체크리스트는 `과제.md`.
-- 필수 검사(contexts)는 `ci.yml` 의 job 이름과 같아야 합니다: `backend (3.13)` · `backend (3.14)` · `client` · `docker` (Lab 1 에서는 비워 두고 Lab 2 에서 등록).
+- 필수 검사(contexts)는 워크플로의 job 이름과 같아야 합니다: `backend (3.13)` · `backend (3.14)` · `client` · `docker` (Lab 1 에서는 비워 두고 Lab 2 에서 등록, `settings/protection*.json` · `settings/protection_explanation.md`).
+- Lab 4 부터 App 저장소의 CI 는 `ci.yml` 대신 `todo-lab9/.github/workflows/ci-build-promote-publish.yml` 하나로 운영합니다 (job 이름이 같아 필수 검사는 그대로).
 - 강의노트 01장 7번 · 19번의 `taskboard-api` ci.yml 은 **개념 설명용 예시**이고, 실습은 todo-app 의 ci.yml 로 합니다.
 - 보충자료 112~121번(07+ Argo CD 실전)은 `taskboard-config` 를 예로 든 개념 설명이고, 실제 따라 하는 실습은 Lab 4 GitOps 입니다.
 - `.env` · `ANTHROPIC_API_KEY` · PAT 는 어떤 폴더에도 넣지 않습니다 (Secret 으로만 전달).
+- GitHub 계정(`cstpeace0191`)과 GCP 콘솔 로그인 Google 계정은 서로 다릅니다. 이미지 경로 · 저장소 URL · CODEOWNERS 에는 GitHub 계정 이름을 씁니다.
 
 ## 폴더 구성
 
 ```
-09주차_강의자료/
-├── README.md                 # 이 파일
+09주차_실습자료/
+├── README.md                 # 이 파일 (아래 "CI/CD 를 위한 GitHub · GCP 설정" 포함)
 ├── 과제.md                   # 과제 1~3 과 제출 체크리스트
 ├── Lab1_저장소준비/
 │   └── files/ .github/{pull_request_template.md, CODEOWNERS, protection.json}
-│             backend/{pyproject.toml, requirements.txt} · Dockerfile · .dockerignore
+│             backend/{pyproject.toml, requirements.txt, spec/conftest.py} · Dockerfile · .dockerignore
 ├── Lab2_CI파이프라인/
 │   ├── files/.github/workflows/ ci.yml (Lab 2 단계) · release.yml
 │   ├── files/.github/rulesets/main-protection.json
@@ -41,15 +51,21 @@ Lab 4 는 여기에 Config 저장소 **`todo-app-config`** 를 더합니다. 두
 │   ├── files/.github/workflows/ ci.yml · codeql.yml · workflow-lint.yml · release.yml · python-test.yml (SHA 고정)
 │   └── 예제/ injection-before.yml · injection-after.yml · pr-target-unsafe.yml
 ├── Lab4_GitOps/
-│   ├── app-repo/  .github/workflows/{ci.yml, build-and-promote.yml} · Dockerfile
-│   └── config-repo/  todo-app-config 전체 (base · overlays · argocd · validate.yml)
-└── 참고_이전자료/            # 이전 강의노트(GitOps_ArgoCD_Claude, 2026-11-17)용 자료 — 그대로 보존
+│   ├── app-repo/  .github/workflows/{ci-build-promote-publish.yml(+.md), ci.yml, build-and-promote.yml(+.md)} · Dockerfile
+│   └── config-repo/  todo-lab-config 초기 상태 (base · overlays · argocd · validate.yml · README.md)
+├── todo-lab9/                # App 저장소 전체 (로컬 clone)
+│   ├── .github/workflows/ci-build-promote-publish.yml(+.md)   # CI · publish(ghcr · GAR) · promote
+│   ├── compose.yaml · compose-prod-*.yml · compose-local_kind.yaml
+│   ├── kind-*.yaml · GKE-*.yaml · kind-config-2workers.yaml    # 수동 배포 매니페스트
+│   ├── charts/getting-started-todo-app-fastapi.{local_kind,github_kind,gcp_gke}/   # Helm 차트
+│   ├── scripts/generate-chart.py · sync_charts.py · patch-service-type.py        # 차트 생성
+│   ├── 프로젝트-README.md · README(HelmChart).md
+│   └── GitHubRegistry-Configuration.md · kind-workflow.md · GKE-workflow.md · ArgoCD-workflow.md
+├── todo-lab-config/          # Config 저장소 전체 (로컬 clone, 현재 승격 상태)
+├── settings/                 # 브랜치 보호 JSON (팀 · 1인) + 해설
+├── scripts/ · changes/ · issues/ · answers/ · files/   # 8주차 형식 실습 스크립트 · PR 변경 묶음 · 이슈 본문 (todo-lab 기준)
+└── .github/                  # 이 자료 저장소 자체의 워크플로 (실습 대상 아님)
 ```
-
-## 참고_이전자료
-
-이전 강의노트 `09주차_강의노트(GitOps_ArgoCD_Claude)_20261117_final.pptx` 에 맞춰 만든 자료입니다. 승격 방식(GitHub App · publish.yml/promote.yml)이 현재 덱과 다릅니다.
-04 Claude Code · 05 Agentic CD 는 현재 9주차 덱에 없는 내용입니다(10주차 AI 코딩 에이전트 주제와 연결).
 
 ## CI/CD 를 위한 GitHub · GCP 설정
 
@@ -191,5 +207,3 @@ gh secret list -R $REPO          # CONFIG_REPO_TOKEN 이 있어야 함
 | auth 단계 `Permission 'iam.serviceAccounts.getAccessToken' denied` | `workloadIdentityUser` 바인딩의 principalSet 경로(프로젝트 **번호** · pool · 저장소) 오타 |
 | push `denied: Permission ... artifactregistry.repositories.uploadArtifacts` | GAR 저장소가 없거나 `artifactregistry.writer` 미부여 |
 | promote 단계 checkout 실패 | `CONFIG_REPO_TOKEN` 만료 · 권한 부족, 또는 `CONFIG_REPO` 이름 오타 |
-# 09-_-
-# 09-_-
