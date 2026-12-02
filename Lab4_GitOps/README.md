@@ -38,7 +38,7 @@ Lab4_GitOps/
 ```
 
 - **워크플로는 `ci-build-promote-publish.yml` 하나만 씁니다.** job 이름(`backend (3.13)` 등)이 Lab 2 와 같아서 필수 검사가 그대로 적용됩니다. 옛 `ci.yml` 은 `ci.yml.txt` 로 바꿔 두었습니다 (같이 두면 같은 push 에 중복 실행).
-- 실제 저장소: App `../todo-lab9/` (GitHub `cstpeace0191/todo-lab9`, Public), Config `../todo-lab-config_kustomize/` · `../todo-lab-config_helm/` (GitHub `cstpeace0191/todo-lab-config_kustomize` · `cstpeace0191/todo-lab-config_helm`, Private).
+- 실제 저장소: App `../todo-lab9/` (GitHub `cstpeace0191/todo-lab9`, Public), Config `../todo-lab-config_kustomize/` · `../todo-lab-config_helm/` (GitHub `cstpeace0191/todo-lab-config_kustomize` · `cstpeace0191/todo-lab-config_helm`, Public).
 - **활성 Config 저장소는 워크플로의 `env.CONFIG_REPO` 한 줄로 정합니다** (현재 `cstpeace0191/todo-lab-config_helm`, `_kustomize` 줄은 주석). promote job 은 저장소 구조를 보고 Helm(`envs/<env>/values.yaml` 의 `.image.tag`) · Kustomize(`overlays/<env>/kustomization.yaml` 의 `images[].newTag`)를 자동 판별합니다.
 - 본인 계정으로 할 때 바꿀 곳: 워크플로의 `IMAGE` · `CONFIG_REPO` · `GAR_IMAGE`, Kustomize overlays 의 `images[].name` · `base/deployment.yaml` 의 `image`, Helm `charts/todo-app/values.yaml` 의 `image.repository`, 각 `argocd/*.yaml` 의 `repoURL`, `config-switch.yaml` 의 App 저장소 `repoURL`.
 
@@ -64,7 +64,7 @@ Lab4_GitOps/
 
 | 구분 | 값 (이 실습에서 쓴 실제 값 — 본인 값으로 바꿀 것) |
 |---|---|
-| GitHub | `cstpeace0191` · App `todo-lab9` (Public) · Config `todo-lab-config_kustomize` · `todo-lab-config_helm` (Private) · `gh auth login` |
+| GitHub | `cstpeace0191` · App `todo-lab9` (Public) · Config `todo-lab-config_kustomize` · `todo-lab-config_helm` (Public) · `gh auth login` |
 | 이미지 | `ghcr.io/cstpeace0191/todo-lab:<커밋 SHA>` (+ 가변 태그 `main`) — 저장소 이름이 아니라 워크플로의 `IMAGE` 값으로 정해짐 |
 | GAR (선택) | `asia-northeast3-docker.pkg.dev/ssu-agent-vertex-12345/suntaechung-repo/todo-lab` |
 | GCP | 프로젝트 `ssu-agent-vertex-12345` · 리전 `asia-northeast3` |
@@ -115,14 +115,14 @@ gh variable set GCP_SERVICE_ACCOUNT -R <OWNER>/todo-lab9 -b "gha-publisher@<PROJ
 
 ```bash
 # Kustomize
-gh repo create <OWNER>/todo-lab-config_kustomize --private --clone
+gh repo create <OWNER>/todo-lab-config_kustomize --public --clone   # Private 이면 04-4 의 저장소 등록 필요
 cp -r config-repo-kustomize/. todo-lab-config_kustomize/ && cd todo-lab-config_kustomize
 git add . && git commit -m "init config repo (kustomize)" && git push
 kubectl kustomize overlays/prod | kubeconform -strict -summary
 kubectl kustomize overlays/prod > /tmp/prod.yaml && kube-linter lint /tmp/prod.yaml --config .kube-linter.yaml
 
 # Helm
-gh repo create <OWNER>/todo-lab-config_helm --private --clone
+gh repo create <OWNER>/todo-lab-config_helm --public --clone
 cp -r config-repo-helm/. todo-lab-config_helm/ && cd todo-lab-config_helm
 git add . && git commit -m "init config repo (helm)" && git push
 helm lint charts/todo-app -f envs/prod/values.yaml
@@ -162,7 +162,7 @@ argocd login localhost:8080 --username admin --insecure
 argocd account update-password
 ```
 
-**4) Config 저장소 등록 — Private 이므로 읽기 전용 PAT 필요 (두 저장소 모두)**
+**4) Config 저장소 등록 — Private 일 때만 필요 (읽기 전용 PAT, 두 저장소 모두).** 이 실습의 두 Config 저장소는 Public 이라 등록 없이 Argo CD 가 clone 합니다. 본인 저장소를 Private 으로 만들었다면:
 
 1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token
 2. Repository access: **Only select repositories** → `todo-lab-config_kustomize` · `todo-lab-config_helm`, Permissions: **Contents: Read-only**
