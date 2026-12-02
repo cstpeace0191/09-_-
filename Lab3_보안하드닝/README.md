@@ -2,8 +2,8 @@
 
 | 덱 | 슬라이드 |
 |---|---|
-| 보충자료 | 62 표지 · 63 위협 모델 · 64 permissions · 65 SHA 고정 · 66 pull_request_target · 67 Dependabot · 68 CodeQL · 69 actionlint · zizmor (개념: 34~37 Secrets · 인젝션 · 공급망, 45~50 OIDC) |
-| 강의노트 | 41 실습 2 (Lab 3) · 54 과제 2 |
+| 보충자료 | 126 표지 · 127 permissions · 128 SHA 고정 · 129 pull_request_target · 130 Dependabot · 131 CodeQL · 132 actionlint · zizmor (개념: 106 위협 모델, 107~110 permissions · Secrets · 인젝션 · 공급망, 115~124 OIDC · WIF) |
+| 강의노트 | 38 실습 2 (Lab 3) · 50 과제 2 |
 
 **목표:** Lab 2 의 워크플로를 최소 권한 · SHA 고정 · 의존성/코드 스캔 · 워크플로 정적 검사로 하드닝한다.
 **전제:** Lab 2 완료 (todo-app 에 ci.yml · release.yml, 필수 검사 4개)
@@ -13,17 +13,17 @@
 ```
 Lab3_보안하드닝/
 ├── files/.github/                 ← 저장소에 그대로 복사 (Lab 2 의 ci.yml · release.yml 을 덮어씀)
-│   ├── dependabot.yml             # github-actions · pip(/backend) · npm(/client) · docker 주간 PR   (보충 67)
+│   ├── dependabot.yml             # github-actions · pip(/backend) · npm(/client) · docker 주간 PR   (보충 130)
 │   └── workflows/
-│       ├── ci.yml                 # permissions: {} + job 별 contents: read · SHA 고정 · persist-credentials: false (보충 64 · 65)
-│       ├── codeql.yml             # python · javascript-typescript · actions, security-extended      (보충 68)
-│       ├── workflow-lint.yml      # actionlint · zizmor                                              (보충 69)
-│       ├── release.yml            # permissions: {} + job 별 contents: write                         (보충 59)
-│       └── python-test.yml        # 재사용 워크플로 하드닝판 (Lab 2 심화를 썼다면)                    (보충 58)
+│       ├── ci.yml                 # permissions: {} + job 별 contents: read · SHA 고정 · persist-credentials: false (보충 127 · 128)
+│       ├── codeql.yml             # python · javascript-typescript · actions, security-extended      (보충 131)
+│       ├── workflow-lint.yml      # actionlint · zizmor                                              (보충 132)
+│       ├── release.yml            # permissions: {} + job 별 contents: write                         (보충 90)
+│       └── python-test.yml        # 재사용 워크플로 하드닝판 (Lab 2 심화를 썼다면)                    (보충 89)
 └── 예제/
-    ├── injection-before.yml       # ❌ ${{ }} 를 run 에 직접 → 인젝션            (보충 36)
+    ├── injection-before.yml       # ❌ ${{ }} 를 run 에 직접 → 인젝션            (보충 109)
     ├── injection-after.yml        # ✅ env 경유
-    └── pr-target-unsafe.yml       # ❌ pull_request_target + 포크 코드 실행        (보충 66, 읽기 전용)
+    └── pr-target-unsafe.yml       # ❌ pull_request_target + 포크 코드 실행        (보충 129, 읽기 전용)
 ```
 
 `files/` 는 todo-app 저장소의 현재 파일과 같습니다. 고정한 SHA (2026-11-28 `gh api` 로 확인):
@@ -48,18 +48,18 @@ Lab3_보안하드닝/
 ```bash
 git switch main && git pull && git switch -c ci/harden
 
-# 1) 권한 최소화 + 2) SHA 고정 — 하드닝된 ci.yml · release.yml 로 교체 (보충 64 · 65)
+# 1) 권한 최소화 + 2) SHA 고정 — 하드닝된 ci.yml · release.yml 로 교체 (보충 127 · 128)
 cp <이 폴더>/files/.github/workflows/{ci,release}.yml .github/workflows/
 gh api repos/actions/checkout/git/ref/tags/v7.0.1 --jq .object.sha   # SHA 직접 확인해 보기
 
 # 저장소 기본 토큰 권한도 읽기 전용으로
 gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -f default_workflow_permissions=read
 
-# 3) 의존성 · 코드 스캔 (보충 67 · 68)
+# 3) 의존성 · 코드 스캔 (보충 130 · 131)
 cp <이 폴더>/files/.github/dependabot.yml .github/
 cp <이 폴더>/files/.github/workflows/codeql.yml .github/workflows/
 
-# 4) 워크플로 자체 검사 (로컬 → CI, 보충 69)
+# 4) 워크플로 자체 검사 (로컬 → CI, 보충 132)
 pipx run zizmor .github/workflows/
 docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint -color
 cp <이 폴더>/files/.github/workflows/workflow-lint.yml .github/workflows/
@@ -78,16 +78,16 @@ git add .github && git commit -m "ci: harden workflows" && git push -u origin HE
 - 저장소 전체에 zizmor 를 돌리면 10주차용 `claude-*.yml` 이 함께 검사됩니다. 9주차 확인은 위 파일들만 대상으로 합니다.
 - **Lab 4 로 이어질 때 같은 원칙을 지킵니다** (`ci-build-promote-publish.yml`):
   - 워크플로 기본 `permissions: {}`, `packages: write` · `id-token: write`(GCP WIF) 는 **publish job 에만** 줍니다.
-  - promote job 은 `GITHUB_TOKEN` 권한 없이 `CONFIG_REPO_TOKEN`(todo-lab-config 한 저장소만 쓰기) 만 씁니다.
-  - GCP 는 서비스 계정 키(JSON) 대신 **Workload Identity Federation(OIDC)** 으로 인증합니다. provider 조건으로 `cstpeace0191/todo-lab9` 저장소에서 온 토큰만 받습니다 — Secret 에 장기 키가 남지 않습니다 (보충 45~50).
+  - promote job 은 `GITHUB_TOKEN` 권한 없이 `CONFIG_REPO_TOKEN`(Config 저장소 `todo-lab-config_kustomize` · `todo-lab-config_helm` 만 쓰기) 만 씁니다.
+  - GCP 는 서비스 계정 키(JSON) 대신 **Workload Identity Federation(OIDC)** 으로 인증합니다. provider 조건으로 `cstpeace0191/todo-lab9` 저장소에서 온 토큰만 받습니다 — Secret 에 장기 키가 남지 않습니다 (보충 115~124).
   - `workflow_dispatch` 입력 `image_tag` 는 `run:` 에 직접 넣지 않고 `env` 로 받은 뒤 `^[0-9a-f]{7,40}$` 로 검사합니다 (인젝션 방지, 예제 `injection-after.yml` 과 같은 원칙).
   - 확인: `pipx run zizmor .github/workflows/ci-build-promote-publish.yml`
 
-## 확인 포인트 (강의노트 41)
+## 확인 포인트 (강의노트 38)
 
 - zizmor 경고 0
 - Dependabot PR 생성 확인 (Insights → Dependency graph → Dependabot)
 - Security 탭 → Code scanning 결과 (python · javascript-typescript · actions)
 - 인젝션 예제 수정 전후 비교
 
-**과제 2 (강의노트 54):** zizmor 경고가 0인 화면과 변경 PR URL을 `학번-이름-9week2.pdf` 로 제출.
+**과제 2 (강의노트 50):** zizmor 경고가 0인 화면과 변경 PR URL을 `학번-이름-9week2.pdf` 로 제출.

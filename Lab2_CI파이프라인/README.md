@@ -2,8 +2,8 @@
 
 | 덱 | 슬라이드 |
 |---|---|
-| 보충자료 | 53 표지 · 54 ci.yml · 55 해설 · 56 커버리지 요약 · 57 디버깅 · 58 재사용 워크플로 · 59 릴리스 · 60 필수 검사 · 61 체크리스트 |
-| 강의노트 | 40 실습 1 (Lab 2) · 54 과제 1 |
+| 보충자료 | 84 표지 · 85 ci.yml · 86 해설 · 87 커버리지 요약 · 88 디버깅 · 89 재사용 워크플로 · 90 릴리스 · 91 필수 검사 · 92 체크리스트 |
+| 강의노트 | 37 실습 1 (Lab 2) · 50 과제 1 |
 
 **목표:** 모든 PR이 사람 리뷰 전에 자동 게이트(backend 매트릭스 · client · docker, 커버리지 80%)를 통과하게 만든다.
 **대상 저장소:** todo-app (Lab 1 완료: 보호된 main · CODEOWNERS · PR 템플릿, contexts 는 비어 있음)
@@ -14,12 +14,12 @@
 Lab2_CI파이프라인/
 ├── files/.github/                 ← 저장소에 그대로 복사
 │   ├── workflows/
-│   │   ├── ci.yml                 # backend (3.13 · 3.14) · client → docker, 커버리지 80%, Job Summary  (보충 54~56)
-│   │   └── release.yml            # v*.*.* 태그 → GitHub Release 자동 생성                              (보충 59)
-│   └── rulesets/main-protection.json  # (참고) 조직 단위 Rulesets — 필수 검사 4개                       (보충 18 · 60)
+│   │   ├── ci.yml                 # backend (3.13 · 3.14) · client → docker, 커버리지 80%, Job Summary  (보충 85~87)
+│   │   └── release.yml            # v*.*.* 태그 → GitHub Release 자동 생성                              (보충 90)
+│   └── rulesets/main-protection.json  # (참고) 조직 단위 Rulesets — 필수 검사 4개                       (보충 19 · 91)
 └── 심화/
-    ├── python-test.yml            # 재사용 워크플로 (workflow_call)                                      (보충 58)
-    └── ci-reusable-caller.yml     # 호출 측 (workflow_dispatch 전용 — ci.yml 과 중복 실행 방지)          (보충 58)
+    ├── python-test.yml            # 재사용 워크플로 (workflow_call)                                      (보충 89)
+    └── ci-reusable-caller.yml     # 호출 측 (workflow_dispatch 전용 — ci.yml 과 중복 실행 방지)          (보충 89)
 ```
 
 - `files/.github/workflows/ci.yml` 은 **Lab 2 단계**입니다: Action 을 태그(`@v7`)로 쓰고 워크플로 전체에 `permissions: contents: read`.
@@ -35,19 +35,19 @@ Lab2_CI파이프라인/
 ```bash
 git switch main && git pull && git switch -c ci/matrix-coverage
 
-# 1) ci.yml · release.yml 추가 (보충 54 · 59)
+# 1) ci.yml · release.yml 추가 (보충 85 · 90)
 cp <이 폴더>/files/.github/workflows/{ci,release}.yml .github/workflows/
 git add .github && git commit -m "ci: add python matrix and coverage gate"
 git push -u origin HEAD && gh pr create --fill
 gh pr checks --watch                       # backend (3.13) · backend (3.14) · client · docker
 
-# 2) 일부러 실패시키기 → 로그 확인 → 수정 (보충 57)
+# 2) 일부러 실패시키기 → 로그 확인 → 수정 (보충 88)
 #    backend/spec 의 assert 하나를 바꿔 push
 gh run list --limit 5
 gh run view <run-id> --log-failed          # 실패 step 로그만
 gh run rerun <run-id> --failed
 
-# 3) 필수 검사 4개를 main 보호에 등록 (보충 60) — 이름은 job 이름과 정확히 같아야 함
+# 3) 필수 검사 4개를 main 보호에 등록 (보충 91) — 이름은 job 이름과 정확히 같아야 함
 gh pr checks --json name --jq '.[].name'
 P=repos/{owner}/{repo}/branches/main/protection
 gh api -X POST $P/required_status_checks/contexts \
@@ -55,18 +55,18 @@ gh api -X POST $P/required_status_checks/contexts \
   -f 'contexts[]=client' -f 'contexts[]=docker'
 gh repo edit --enable-auto-merge && gh pr merge --auto --squash
 
-# 4) 릴리스 (보충 59) — main 머지 후
+# 4) 릴리스 (보충 90) — main 머지 후
 git switch main && git pull
 git tag v0.3.0 && git push origin v0.3.0
 gh release view v0.3.0
 
-# 5) (심화) 재사용 워크플로 · 로컬 실행 (보충 57 · 58)
+# 5) (심화) 재사용 워크플로 · 로컬 실행 (보충 88 · 89)
 cp <이 폴더>/심화/*.yml .github/workflows/
 gh workflow run ci-reusable-caller.yml --ref <브랜치>
 act pull_request -j backend --matrix python:3.14
 ```
 
-## 확인 포인트 (강의노트 40 · 보충 61)
+## 확인 포인트 (강의노트 37 · 보충 92)
 
 - Checks 탭: `backend (3.13)` · `backend (3.14)` · `client` · `docker`
 - 실패 PR: 병합 버튼 비활성
@@ -74,4 +74,4 @@ act pull_request -j backend --matrix python:3.14
 - 실행 요약 페이지에 backend 테스트 결과(Job Summary), 아티팩트 `coverage-3.13` · `coverage-3.14`
 - Releases: v0.3.0 노트 자동 생성
 
-**과제 1 (강의노트 54):** 실패 · 성공 Actions 실행 화면과 `gh run view --log-failed` 결과를 `학번-이름-9week1.pdf` 로 제출.
+**과제 1 (강의노트 50):** 실패 · 성공 Actions 실행 화면과 `gh run view --log-failed` 결과를 `학번-이름-9week1.pdf` 로 제출.
