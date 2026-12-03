@@ -1,7 +1,8 @@
 name: deploy-cloud-run
 on:
-  push:
-    branches: [main]
+#  push:
+#    branches: [main]
+  workflow_dispatch:          # 수동 실행 (deploy-cloud-run.yml 와 중복 배포 방지)
 permissions:
   contents: read              # 기본은 읽기 전용 (최소 권한)
 concurrency:                  # 프로덕션 배포는 한 번에 하나씩, 순서대로
