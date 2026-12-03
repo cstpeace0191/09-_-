@@ -1,0 +1,42 @@
+# 출처: https://github.com/google-github-actions/deploy-cloudrun
+# google-github-actions 공식 Action 사용 예 (SECTION 03 Actions 보안 하드닝)
+#   ① auth            — OIDC · WIF 로 키 없이 GCP 인증 (항상 가장 먼저)
+#   ② setup-gcloud    — gcloud CLI 설치 + 인증 연결
+#   ③ deploy-cloudrun — 이미지를 Cloud Run 에 배포
+# 버전은 태그가 아니라 커밋 SHA 로 고정 (태그 변조 공급망 공격 방지)
+#
+# 필요한 저장소 Variables (Settings → Secrets and variables → Actions → Variables)
+#   WIF_PROVIDER : projects/<번호>/locations/global/workloadIdentityPools/<풀>/providers/<공급자>
+#   DEPLOY_SA    : <이름>@<프로젝트>.iam.gserviceaccount.com
+#   AR_REPO      : asia-northeast3-docker.pkg.dev/<프로젝트>/<저장소>
+# 이미지 ${AR_REPO}/api:<커밋 SHA> 가 Artifact Registry 에 미리 push 되어 있어야 함
+name: deploy
+on:
+  workflow_dispatch:          # 수동 실행 (deploy-cloud-run.yml 과 push 시 중복 배포 방지)
+permissions:
+  contents: read
+  id-token: write             # OIDC 토큰 발급에 필수
+concurrency:
+  group: deploy-taskboard-api
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # ① 키 없는 GCP 인증 — 항상 가장 먼저
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+      # ② gcloud CLI 설치 + 인증 연결
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3.0.1
+      # ③ Cloud Run 배포
+      - uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d  # v3.0.1
+        with:
+          service: taskboard-api
+          region: asia-northeast3
+          image: ${{ vars.AR_REPO }}/api:${{ github.sha }}
