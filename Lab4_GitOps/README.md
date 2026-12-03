@@ -5,7 +5,7 @@
 | 덱 | 슬라이드 |
 |---|---|
 | 보충자료 | 178 표지 · 179 순서 · 180 두 저장소 · 181 준비물 · 182 App 구조 · 183~184 워크플로 · 185 Secrets · 186~187 Kustomize Config · 188 Helm Config · 189 승격 흐름 · 190~191 Argo CD 설치 · CLI · 192 ApplicationSet · 193 config-switch · 194 GKE · 195 KIND · 196 GKE vs KIND · 197 운영 · 198 트러블슈팅 · 199 정리 · 200~210 Kustomize 심화 (개념: 145~154 Config 저장소 · Argo CD 구조, 168~177 Argo CD 실전 예시) |
-| 강의노트 | 39 실습 3-1 두 저장소 · 40 3-2 ci-build-promote-publish · 41 3-3 Secrets · 42 3-4 Config 저장소 2종 · 43 3-5 Argo CD 설치 · 44 3-6 ApplicationSet · 45 3-7 config-switch · 46 3-8 GKE 전개 · 47 3-9 KIND 전개 · 48 3-10 운영 · 50 과제 3 |
+| 강의노트 | 43 실습 4-1 두 저장소 · 44 4-2 ci-build-promote-publish · 45 4-3 Secrets · 46 4-4 Config 저장소 2종 · 47 4-5 Argo CD 설치 · 48 4-6 ApplicationSet · 49 4-7 config-switch · 50 4-8 GKE 전개 · 51 4-9 KIND 전개 · 52 4-10 운영 · 54 과제 3 |
 
 **목표:** App 저장소 하나와 Config 저장소(Kustomize · Helm 중 하나)를 GitHub Actions(빌드 · 승격 PR)와 Argo CD(Pull · 동기화)로 배포하고, 같은 Config 를 GKE 와 KIND 에 전개한다.
 **전제:** Lab 2 · 3 (필수 검사 4개 `backend (3.13)` · `backend (3.14)` · `client` · `docker`), 보충자료 Secrets · OIDC(108 · 115~124)
@@ -44,7 +44,7 @@ Lab4_GitOps/
 
 > **GitHub 계정 이름은 실제로 존재해야 합니다.** ghcr 경로 `ghcr.io/<OWNER>/…` 의 `<OWNER>` 가 GitHub 사용자 · 조직이 아니면 push 가 `owner not found` 로 실패합니다. GCP 로그인 계정(예: Google 계정)과 GitHub 계정은 서로 다를 수 있으니 섞지 않습니다.
 
-## 01 전체 그림 · 준비물 (보충 179~181 · 강의노트 39)
+## 01 전체 그림 · 준비물 (보충 179~181 · 강의노트 43 실습 4-1)
 
 ```
  todo-lab9 (main push)
@@ -85,7 +85,7 @@ Lab4_GitOps/
 | `config-repo-helm/todo-lab-config_helm.md` | Helm 구성 · 등록 · promote 수정(4절) · Hook(5절) · 내부 동작(6절) · 전환(7절) |
 | `../README.md` "CI/CD 를 위한 GitHub · GCP 설정" | Secrets · Variables · WIF 설정 스크립트 |
 
-## 02 App 저장소 · CI · Secrets (보충 182~185 · 강의노트 40~41)
+## 02 App 저장소 · CI · Secrets (보충 182~185 · 강의노트 44~45 실습 4-2 · 4-3)
 
 1. `app-repo/.github/workflows/ci-build-promote-publish.yml` 을 App 저장소 `.github/workflows/` 에 넣고, 기존 `ci.yml` 은 지우거나 `ci.yml.txt` 로 바꿉니다.
 2. `env.CONFIG_REPO` 를 쓸 Config 저장소로 맞춥니다 (둘 중 한 줄만 활성).
@@ -109,7 +109,7 @@ gh variable set GCP_SERVICE_ACCOUNT -R <OWNER>/todo-lab9 -b "gha-publisher@<PROJ
 - 첫 publish 후 ghcr 패키지는 **Private** 입니다. 웹에서만 Public 으로 바꿀 수 있고, 한 번 Public 으로 바꾸면 되돌릴 수 없습니다 (`GitHubRegistry-Configuration.md` 2절).
 - 첫 실행 확인: `gh run watch` → publish 성공 → `gh pr list -R <CONFIG_REPO>` 에 `promote(dev)` PR.
 
-## 03 Config 저장소 — Kustomize · Helm (보충 186~188 · 강의노트 42)
+## 03 Config 저장소 — Kustomize · Helm (보충 186~188 · 강의노트 46 실습 4-4)
 
 둘 중 하나를 활성으로 쓰지만, config-switch 로 전환해 보려면 두 저장소를 모두 만들어 둡니다.
 
@@ -142,7 +142,7 @@ helm template todo-app charts/todo-app -f envs/prod/values.yaml | kubeconform -s
 - 앱은 `POSTGRES_HOST` 가 없으면 SQLite(`/data/todo.db`, emptyDir)를 쓰므로 replicas 1 · `Recreate`, Claude 분류는 `AI_CLASSIFY_ENABLED=false`. non-root 10001 · 읽기 전용 루트 · readiness/liveness `/api/greeting`.
 - 왜 이렇게 구성했는지는 `config-repo-kustomize/README.md` 1절 · `config-repo-helm/todo-lab-config_helm.md` 1절.
 
-## 04 Argo CD — 설치 · 등록 · ApplicationSet · config-switch (보충 190~193 · 강의노트 43~45)
+## 04 Argo CD — 설치 · 등록 · ApplicationSet · config-switch (보충 190~193 · 강의노트 47~49 실습 4-5 ~ 4-7)
 
 ```bash
 # 1) 설치 — CRD가 커서 --server-side 필수
@@ -201,7 +201,7 @@ kubectl -n argocd get applicationset,application
 - Config 저장소의 `argocd/root-app.yaml`(App of Apps) 은 config-switch · Hook 과 함께 쓰지 않습니다 — selfHeal 이 Hook 이 지운 `elements` 를 되살립니다.
 - 이전 구성(ApplicationSet `todo`)이 클러스터에 남아 있으면 먼저 `kubectl -n argocd delete applicationset todo` 로 지웁니다 (`ArgoCD-workflow.md` 6-5).
 
-## 05 클러스터 전개 — GKE · KIND (보충 194~196 · 강의노트 46~47)
+## 05 클러스터 전개 — GKE · KIND (보충 194~196 · 강의노트 50~51 실습 4-8 · 4-9)
 
 ### GKE
 
@@ -243,7 +243,7 @@ kubectl get nodes                                 # control-plane 1 + worker 2 R
 
 > **GKE · kind 를 번갈아 쓸 때:** 두 Argo CD 를 같은 `localhost:8080` 으로 port-forward 하면 CLI 세션이 다른 서버의 토큰을 써서 `invalid session: token signature is invalid` 가 납니다. 다시 `argocd login` 하거나, kind 는 `8081:443` 처럼 포트를 나눕니다. `kubectl apply` 전에는 항상 `kubectl config current-context` 를 확인합니다.
 
-## 06 운영 — 배포 · 승격 · 드리프트 · 롤백 (보충 189 · 197~198 · 강의노트 48)
+## 06 운영 — 배포 · 승격 · 드리프트 · 롤백 (보충 189 · 197~198 · 강의노트 52 실습 4-10)
 
 아래 예시는 Kustomize 저장소 기준입니다. Helm 이면 `kustomize` 를 `helm` 으로 바꿉니다.
 
@@ -333,4 +333,4 @@ gcloud container clusters delete suntaechung-k8s-cluster --zone asia-northeast3-
 
 - GKE 는 노드 · LoadBalancer 과금을 확인합니다. PAT(`CONFIG_REPO_TOKEN`, Argo CD 읽기용) 만료 · 폐기, ghcr · GAR 의 Public 공개 여부도 정리합니다.
 
-**과제 3 (강의노트 50):** GKE 또는 KIND 에서 ApplicationSet 동기화 → dev 수동 scale 드리프트 자동 복원 화면 · `git revert` 롤백 후 Synced 화면을 `학번-이름-9week3.pdf` 로 제출. 제출 후 클러스터 삭제.
+**과제 3 (강의노트 54):** GKE 또는 KIND 에서 ApplicationSet 동기화 → dev 수동 scale 드리프트 자동 복원 화면 · `git revert` 롤백 후 Synced 화면을 `학번-이름-9week3.pdf` 로 제출. 제출 후 클러스터 삭제.

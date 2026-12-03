@@ -3,7 +3,7 @@
 | 덱 | 슬라이드 |
 |---|---|
 | 보충자료 | 126 표지 · 127 permissions · 128 SHA 고정 · 129 pull_request_target · 130 Dependabot · 131 CodeQL · 132 actionlint · zizmor (개념: 106 위협 모델, 107~110 permissions · Secrets · 인젝션 · 공급망, 115~124 OIDC · WIF) |
-| 강의노트 | 38 실습 2 (Lab 3) · 50 과제 2 |
+| 강의노트 | 41 실습 3-1 (Lab 3 순서) · 42 실습 3-2 (하드닝 전후) · 54 과제 2 |
 
 **목표:** Lab 2 의 워크플로를 최소 권한 · SHA 고정 · 의존성/코드 스캔 · 워크플로 정적 검사로 하드닝한다.
 **전제:** Lab 2 완료 (todo-app 에 ci.yml · release.yml, 필수 검사 4개)
@@ -83,11 +83,11 @@ git add .github && git commit -m "ci: harden workflows" && git push -u origin HE
   - `workflow_dispatch` 입력 `image_tag` 는 `run:` 에 직접 넣지 않고 `env` 로 받은 뒤 `^[0-9a-f]{7,40}$` 로 검사합니다 (인젝션 방지, 예제 `injection-after.yml` 과 같은 원칙).
   - 확인: `pipx run zizmor .github/workflows/ci-build-promote-publish.yml`
 
-## 확인 포인트 (강의노트 38)
+## 확인 포인트 (강의노트 41 실습 3-1)
 
 - zizmor 경고 0
 - Dependabot PR 생성 확인 (Insights → Dependency graph → Dependabot)
 - Security 탭 → Code scanning 결과 (python · javascript-typescript · actions)
 - 인젝션 예제 수정 전후 비교
 
-**과제 2 (강의노트 50):** zizmor 경고가 0인 화면과 변경 PR URL을 `학번-이름-9week2.pdf` 로 제출.
+**과제 2 (강의노트 54):** zizmor 경고가 0인 화면과 변경 PR URL을 `학번-이름-9week2.pdf` 로 제출.

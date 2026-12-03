@@ -3,7 +3,7 @@
 | 덱 | 슬라이드 |
 |---|---|
 | 보충자료 | 7~8 Lab 0 (8주차 결과 점검) · 9 Lab 1 순서 · 10 clone · 11 구조 · 12 backend/src · 13 backend/spec · 14 의존성 · pyproject · 15 로컬 실행 · 16 Docker · 17 PR 템플릿 · 18 CODEOWNERS · 19 브랜치 보호 · 20 체크리스트 · 21 다음 Lab |
-| 강의노트 | 36 실습 0 (Lab 0 · Lab 1 — 8주차 연속) |
+| 강의노트 | 36 실습 0 (Lab 0 — 8주차 연속) · 37 실습 1-1 (로컬 검증 · Docker) · 38 실습 1-2 (PR 템플릿 · CODEOWNERS · main 보호) |
 
 **목표:** 8주차 결과(todo-app 저장소)를 점검하고, 9주차 작업 전에 로컬 검증(ruff · pytest · npm build · docker build)과 협업 규칙(PR 템플릿 · CODEOWNERS · main 보호)을 확인한다.
 **대상 저장소:** `getting-started-todo-app-fastapi-claude` (8주차 저장소 그대로, 또는 Fork). 이 실습에서는 이를 본인 계정에 새 저장소 `cstpeace0191/todo-lab9` (Public) 로 올려 Lab 1~4 를 진행했습니다 — 저장소 만들기는 `../todo-lab9/GitHubRegistry-Configuration.md` 1절.
@@ -26,7 +26,7 @@ Lab1_저장소준비/files/            ← 저장소에 같은 경로로 있어�
 └── .dockerignore                                                                           (보충 16)
 ```
 
-## Lab 0 — 8주차 결과 점검 (보충 7~8 · 강의노트 36)
+## Lab 0 — 8주차 결과 점검 (보충 7~8 · 강의노트 36 실습 0)
 
 ```bash
 cd getting-started-todo-app-fastapi-claude
@@ -39,7 +39,7 @@ gh run list --workflow ci.yml --limit 3          # success (Lab 4 이후에는 c
 
 미완료 항목은 8주차 보충자료 217번 체크리스트로 보완합니다.
 
-## Lab 1 — 9주차 준비 (보충 9~20 · 강의노트 36)
+## Lab 1 — 9주차 준비 (보충 9~20 · 강의노트 37~38 실습 1-1 · 1-2)
 
 ```bash
 # 1) 작업 브랜치 (보충 10)

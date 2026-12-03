@@ -3,7 +3,7 @@
 | 덱 | 슬라이드 |
 |---|---|
 | 보충자료 | 84 표지 · 85 ci.yml · 86 해설 · 87 커버리지 요약 · 88 디버깅 · 89 재사용 워크플로 · 90 릴리스 · 91 필수 검사 · 92 체크리스트 |
-| 강의노트 | 37 실습 1 (Lab 2) · 50 과제 1 |
+| 강의노트 | 39 실습 2-1 (Lab 2 순서) · 40 실습 2-2 (ci.yml) · 54 과제 1 |
 
 **목표:** 모든 PR이 사람 리뷰 전에 자동 게이트(backend 매트릭스 · client · docker, 커버리지 80%)를 통과하게 만든다.
 **대상 저장소:** todo-app (Lab 1 완료: 보호된 main · CODEOWNERS · PR 템플릿, contexts 는 비어 있음)
@@ -66,7 +66,7 @@ gh workflow run ci-reusable-caller.yml --ref <브랜치>
 act pull_request -j backend --matrix python:3.14
 ```
 
-## 확인 포인트 (강의노트 37 · 보충 92)
+## 확인 포인트 (강의노트 39 실습 2-1 · 보충 92)
 
 - Checks 탭: `backend (3.13)` · `backend (3.14)` · `client` · `docker`
 - 실패 PR: 병합 버튼 비활성
@@ -74,4 +74,4 @@ act pull_request -j backend --matrix python:3.14
 - 실행 요약 페이지에 backend 테스트 결과(Job Summary), 아티팩트 `coverage-3.13` · `coverage-3.14`
 - Releases: v0.3.0 노트 자동 생성
 
-**과제 1 (강의노트 50):** 실패 · 성공 Actions 실행 화면과 `gh run view --log-failed` 결과를 `학번-이름-9week1.pdf` 로 제출.
+**과제 1 (강의노트 54):** 실패 · 성공 Actions 실행 화면과 `gh run view --log-failed` 결과를 `학번-이름-9week1.pdf` 로 제출.
