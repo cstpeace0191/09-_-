@@ -9,8 +9,10 @@ fullnameOverride: todo-app
 environment: ""
 
 image:
-  # 태그(:xxx) 없이 이름만. App 저장소 promote job 의 env.IMAGE 와 같아야 한다
-  repository: ghcr.io/cstpeace0191/todo-lab
+  # 태그(:xxx) 없이 이름만. App 저장소 워크플로의 env.GAR_IMAGE(또는 env.IMAGE) 와 같아야 한다
+  # GKE 배포: GitHub Actions 가 WIF 로 push 한 Artifact Registry 이미지 (같은 프로젝트 노드가 Pull)
+  #   ghcr 를 쓰려면 ghcr.io/cstpeace0191/todo-lab
+  repository: asia-northeast3-docker.pkg.dev/ssu-agent-vertex-12345/suntaechung-repo/todo-lab
   # 반드시 커밋 SHA. envs/<env>/values.yaml 에서 덮어쓴다 (비어 있으면 렌더링 실패)
   tag: ""
   pullPolicy: IfNotPresent
