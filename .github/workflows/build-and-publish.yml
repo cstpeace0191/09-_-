@@ -15,7 +15,7 @@ jobs:
       id-token: write       # OIDC (서명)
       attestations: write   # 출처 증명
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: image           # ghcr.io는 소문자 이름만 허용
